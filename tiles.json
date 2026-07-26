@@ -32,6 +32,22 @@
         {
             "id": 8,
             "texture": "labwall6.png"
+        },
+        {
+            "id": 9,
+            "texture": "labwall7.png"
+        },
+        {
+            "id": 10,
+            "texture": "labwall8.png"
+        },
+        {
+            "id": 11,
+            "texture": "labwall9.png"
+        },
+        {
+            "id": 12,
+            "texture": "labwall10.png"
         }
     ]
 }
