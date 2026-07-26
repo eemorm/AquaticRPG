@@ -7,11 +7,27 @@ namespace Collision
 {
     inline GameMap* map;
 
-    inline bool canMove(sf::Vector2f position)
+    inline bool canMove(sf::FloatRect bounds)
     {
-        int tileX = position.x / map->getTileSize();
-        int tileY = position.y / map->getTileSize();
+        int tileSize = map->getTileSize();
 
-        return !map->isBlocked(tileX, tileY);
+        int leftTile = bounds.left / tileSize;
+        int rightTile = (bounds.left + bounds.width) / tileSize;
+
+        int topTile = bounds.top / tileSize;
+        int bottomTile = (bounds.top + bounds.height) / tileSize;
+
+        for (int x = leftTile; x <= rightTile; x++)
+        {
+            for (int y = topTile; y <= bottomTile; y++)
+            {
+                if (map->isBlocked(x, y))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 }

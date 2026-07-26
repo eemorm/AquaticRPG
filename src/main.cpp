@@ -42,13 +42,15 @@ int main()
     Player player(Assets::getTexture("assets/textures/dude.png"));
     player.setPosition({100.f, 100.f});
 
+    Assets::playMusic("assets/music/veryunfinished.mp3", true, 10.f);
+
     while (window.isOpen()) 
     {
         sf::Event e;
         while (window.pollEvent(e))
             if (e.type == sf::Event::Closed) window.close();
 
-        Input::update();
+        Input::update(); 
         Time::update();
 
         window.clear();

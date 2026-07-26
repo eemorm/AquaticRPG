@@ -3,6 +3,7 @@
 #include <SFML/Graphics.hpp>
 #include "InputManager.hpp"
 #include "CollisionManager.hpp"
+#include "HitboxComponent.hpp"
 
 class MovementComponent
 {
@@ -11,7 +12,7 @@ class MovementComponent
     public:
         MovementComponent() {}
 
-        void update(sf::Vector2f& pos, float dt)
+        void update(sf::Vector2f& pos, float dt, HitboxComponent &hitbox)
         {
             sf::Vector2f direction(0.f, 0.f);
 
@@ -27,13 +28,18 @@ class MovementComponent
             if (direction.x != 0.f || direction.y != 0.f)
                 direction /= std::sqrt(direction.x * direction.x + direction.y * direction.y);
 
-            if (Collision::canMove({pos.x + direction.x * speed * dt, pos.y}))
+            sf::Vector2f newPos = pos;
+            newPos.x += direction.x * speed * dt;
+            if(Collision::canMove(hitbox.getBounds(newPos)))
             {
-                pos.x += direction.x * speed * dt;
+                pos.x = newPos.x;
             }
-            if (Collision::canMove({pos.x, pos.y + direction.y * speed * dt}))
+
+            newPos = pos;
+            newPos.y += direction.y * speed * dt;
+            if(Collision::canMove(hitbox.getBounds(newPos)))
             {
-                pos.y += direction.y * speed * dt;
+                pos.y = newPos.y;
             }
         }
 };
