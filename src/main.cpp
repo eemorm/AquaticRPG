@@ -1,5 +1,7 @@
 #include <iostream>
 #include <filesystem>
+#include <fstream>
+#include <memory>
 
 #include "Camera.hpp"
 #include "InputManager.hpp"
@@ -10,15 +12,11 @@
 #include "MapRenderer.hpp"
 #include "Player.hpp"
 #include "CollisionManager.hpp"
+#include "World.hpp"
 
 int main() 
 {
     sf::RenderWindow window(sf::VideoMode(1280, 720), "AquaticRPG");
-
-    GameMap map;
-    map.load("maps/labmap.json");
-
-    Collision::map = &map;
 
     TileDatabase tiles;
     tiles.load("tiles.json");
@@ -40,7 +38,11 @@ int main()
     Input::bind("right", sf::Keyboard::D);
 
     Player player(Assets::getTexture("assets/textures/dude.png"));
-    player.setPosition({100.f, 100.f});
+
+    std::unique_ptr<World> currentWorld;
+    World lab("maps/lab1.json", &player);
+    
+    currentWorld = std::make_unique<World>(lab);
 
     Assets::playMusic("assets/music/veryunfinished.mp3", true, 10.f);
 
@@ -56,7 +58,7 @@ int main()
         window.clear();
         camera.apply(window);
         camera.follow(player.getSprite().getPosition());
-        renderer.draw(window, map, tiles);
+        renderer.draw(window, currentWorld->getMap(), tiles);
         player.update(Time::delta);
         player.draw(window);
         window.display();

@@ -4,6 +4,9 @@
 #include <vector>
 #include <fstream>
 #include <iostream>
+#include <limits>
+#include <stdexcept>
+#include <utility>
 
 #include "nlohmann/json.hpp"
 
@@ -33,90 +36,95 @@ class GameMap
             const std::string& path
         )
         {
-
             std::ifstream file(path);
-
             if(!file)
             {
-                std::cerr
-                    << "Could not open map: "
-                    << path
-                    << "\n";
-
+                std::cerr << "Could not open map: " << path << "\n";
                 return false;
             }
-
-            json j;
 
             try
             {
-                file >> j;
+                json data;
+                file >> data;
+
+                if(!data.is_object() ||
+                   !data.contains("width") ||
+                   !data.contains("height") ||
+                   !data.contains("tileSize") ||
+                   !data.contains("layers") ||
+                   !data["layers"].is_object())
+                {
+                    throw std::runtime_error("missing map dimensions, tileSize, or layers");
+                }
+
+                const int loadedWidth = data.at("width").get<int>();
+                const int loadedHeight = data.at("height").get<int>();
+                const int loadedTileSize = data.at("tileSize").get<int>();
+                if(loadedWidth <= 0 || loadedHeight <= 0 || loadedTileSize <= 0)
+                    throw std::runtime_error("width, height, and tileSize must be positive");
+
+                const long long cellCount =
+                    static_cast<long long>(loadedWidth) * loadedHeight;
+                if(cellCount > std::numeric_limits<int>::max())
+                    throw std::runtime_error("map dimensions are too large");
+                const std::size_t expectedTiles = static_cast<std::size_t>(cellCount);
+
+                const auto readLayer = [&](const char* name)
+                {
+                    if(!data["layers"].contains(name) ||
+                       !data["layers"][name].is_array())
+                    {
+                        throw std::runtime_error(std::string("missing or invalid layer: ") + name);
+                    }
+
+                    auto values = data["layers"][name].get<std::vector<int>>();
+                    if(values.size() != expectedTiles)
+                    {
+                        throw std::runtime_error(std::string("wrong tile count in layer: ") + name);
+                    }
+                    return values;
+                };
+
+                const auto readRotation = [&](const char* name)
+                {
+                    if(!data["layers"].contains(name))
+                        return std::vector<int>(expectedTiles, 0);
+
+                    if(!data["layers"][name].is_array())
+                        throw std::runtime_error(std::string("invalid rotation layer: ") + name);
+
+                    auto values = data["layers"][name].get<std::vector<int>>();
+                    if(values.size() != expectedTiles)
+                    {
+                        throw std::runtime_error(std::string("wrong tile count in rotation layer: ") + name);
+                    }
+                    return values;
+                };
+
+                auto loadedGround = readLayer("ground");
+                auto loadedObjects = readLayer("objects");
+                auto loadedCollision = readLayer("collision");
+                auto loadedGroundRotation = readRotation("groundRotation");
+                auto loadedObjectsRotation = readRotation("objectsRotation");
+
+                width = loadedWidth;
+                height = loadedHeight;
+                tileSize = loadedTileSize;
+                ground = std::move(loadedGround);
+                objects = std::move(loadedObjects);
+                collision = std::move(loadedCollision);
+                groundRotation = std::move(loadedGroundRotation);
+                objectsRotation = std::move(loadedObjectsRotation);
+
+                std::cout << "Loaded map " << width << "x" << height << "\n";
+                return true;
             }
-
-            catch(std::exception& e)
+            catch(const std::exception& error)
             {
-                std::cerr
-                    << "JSON error: "
-                    << e.what()
-                    << "\n";
-
+                std::cerr << "Invalid map " << path << ": " << error.what() << "\n";
                 return false;
             }
-
-            width =
-                j["width"];
-            height =
-                j["height"];
-            tileSize =
-                j["tileSize"];
-            ground =
-                j["layers"]["ground"]
-                .get<std::vector<int>>();
-
-            objects =
-                j["layers"]["objects"]
-                .get<std::vector<int>>();
-
-            collision =
-                j["layers"]["collision"]
-                .get<std::vector<int>>();
-
-
-            int size = width * height;
-
-
-            // Load rotations if they exist
-            if(j["layers"].contains("groundRotation"))
-            {
-                groundRotation =
-                    j["layers"]["groundRotation"]
-                    .get<std::vector<int>>();
-            }
-            else
-            {
-                groundRotation.resize(size, 0);
-            }
-
-
-            if(j["layers"].contains("objectsRotation"))
-            {
-                objectsRotation =
-                    j["layers"]["objectsRotation"]
-                    .get<std::vector<int>>();
-            }
-            else
-            {
-                objectsRotation.resize(size, 0);
-            }
-
-            std::cout
-                << "Loaded map "
-                << width
-                << "x"
-                << height
-                << "\n";
-
-            return true;
         }
 
         int getTile(

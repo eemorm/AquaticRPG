@@ -26,7 +26,8 @@ MapManager::getMaps()
         fs::directory_iterator("../maps"))
     {
 
-        if(file.path().extension() == ".json")
+        if(file.path().extension() == ".json" &&
+           file.path().stem().extension() != ".spawn")
         {
             maps.push_back(
                 file.path().stem().string()

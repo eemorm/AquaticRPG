@@ -1,6 +1,5 @@
 {
-    "tiles":
-    [
+    "tiles": [
         {
             "id": 1,
             "texture": "labfloor1.png"
@@ -48,6 +47,10 @@
         {
             "id": 12,
             "texture": "labwall10.png"
+        },
+        {
+            "id": 13,
+            "texture": "paper.png"
         }
     ]
 }

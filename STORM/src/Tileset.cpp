@@ -32,9 +32,23 @@ bool Tileset::load(const std::string& jsonPath)
 
         sf::Texture texture;
 
-        if(!texture.loadFromFile(
-            "../assets/textures/tiles/" +
-            textureName))
+        const std::vector<std::string> texturePaths = {
+            "../assets/textures/tiles/" + textureName,
+            "../assets/textures/environment/" + textureName
+        };
+
+        bool loaded = false;
+        for(const auto& texturePath : texturePaths)
+        {
+            if(std::filesystem::exists(texturePath) &&
+               texture.loadFromFile(texturePath))
+            {
+                loaded = true;
+                break;
+            }
+        }
+
+        if(!loaded)
         {
             std::cout
                 << "Failed loading "

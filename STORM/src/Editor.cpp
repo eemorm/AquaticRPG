@@ -2,6 +2,11 @@
 
 #include <iostream>
 #include <filesystem>
+#include <fstream>
+
+#include "nlohmann/json.hpp"
+
+using json = nlohmann::json;
 
 
 
@@ -76,6 +81,27 @@ mapPath(path)
         std::cout
             << "Map does not exist\n";
     }
+
+    std::filesystem::path spawnPath(mapPath);
+    spawnPath.replace_extension(".spawn.json");
+    if(std::filesystem::exists(spawnPath))
+    {
+        std::ifstream spawnFile(spawnPath);
+        try
+        {
+            json spawnData;
+            spawnFile >> spawnData;
+            spawnTileX = spawnData.at("tileX").get<int>();
+            spawnTileY = spawnData.at("tileY").get<int>();
+            spawnSet = spawnTileX >= 0 && spawnTileY >= 0 &&
+                       spawnTileX < map.getWidth() &&
+                       spawnTileY < map.getHeight();
+        }
+        catch(const std::exception& error)
+        {
+            std::cerr << "Could not load spawn marker: " << error.what() << "\n";
+        }
+    }
 }
 
 
@@ -90,7 +116,7 @@ void Editor::paintTile(
 )
 {
     selectedTile =
-        palette.getSelected();
+        palette.getRandomTile();
 
 
     map.setTile(
@@ -140,6 +166,34 @@ void Editor::handleEvent(
     if(event.type == sf::Event::MouseButtonPressed)
     {
 
+        sf::Vector2i mouse =
+            sf::Mouse::getPosition(window);
+
+        const bool addToRandomSelection =
+            sf::Keyboard::isKeyPressed(sf::Keyboard::LControl) ||
+            sf::Keyboard::isKeyPressed(sf::Keyboard::RControl);
+
+        if(palette.handleClick(mouse, addToRandomSelection))
+            return;
+
+        if(event.mouseButton.button == sf::Mouse::Left &&
+           (sf::Keyboard::isKeyPressed(sf::Keyboard::LShift) ||
+            sf::Keyboard::isKeyPressed(sf::Keyboard::RShift)))
+        {
+            const sf::Vector2f world = window.mapPixelToCoords(mouse, camera);
+            const int tileX = static_cast<int>(world.x / map.getTileSize());
+            const int tileY = static_cast<int>(world.y / map.getTileSize());
+
+            if(tileX >= 0 && tileY >= 0 &&
+               tileX < map.getWidth() && tileY < map.getHeight())
+            {
+                spawnTileX = tileX;
+                spawnTileY = tileY;
+                spawnSet = true;
+            }
+            return;
+        }
+
         if(event.mouseButton.button == sf::Mouse::Left)
         {
             painting = true;
@@ -154,15 +208,6 @@ void Editor::handleEvent(
         }
 
 
-        sf::Vector2i mouse =
-            sf::Mouse::getPosition(window);
-
-
-        if(mouse.x < 220)
-        {
-            palette.handleClick(mouse);
-            return;
-        }
     }
 
 
@@ -391,7 +436,12 @@ void Editor::drawLayerText()
     layerText.setString(
         "Layer: " + name +
         "\nRotation: " +
-        std::to_string(selectedRotation)
+        std::to_string(selectedRotation) +
+        (spawnSet
+            ? "\nSpawn: (" + std::to_string(spawnTileX) + ", " +
+              std::to_string(spawnTileY) + ")"
+            : "\nSpawn: unset") +
+        "\nShift+click to set"
     );
 
 
@@ -605,6 +655,30 @@ void Editor::drawPalette()
 }
 
 
+void Editor::drawSpawnMarker()
+{
+    if(!spawnSet)
+        return;
+
+    const float tileSize = static_cast<float>(map.getTileSize());
+    sf::RectangleShape marker({tileSize, tileSize});
+    marker.setPosition(spawnTileX * tileSize, spawnTileY * tileSize);
+    marker.setFillColor(sf::Color(255, 220, 0, 55));
+    marker.setOutlineColor(sf::Color::Magenta);
+    marker.setOutlineThickness(2.f);
+    window.draw(marker);
+
+    sf::CircleShape center(3.f);
+    center.setOrigin(3.f, 3.f);
+    center.setPosition(
+        (spawnTileX + 0.5f) * tileSize,
+        (spawnTileY + 0.5f) * tileSize
+    );
+    center.setFillColor(sf::Color::Magenta);
+    window.draw(center);
+}
+
+
 
 
 
@@ -639,6 +713,8 @@ void Editor::draw()
     if(gridEnabled)
         drawGrid();
 
+    drawSpawnMarker();
+
 
 
 
@@ -667,6 +743,26 @@ void Editor::save()
     {
         std::cout
             << "Saved map\n";
+    }
+
+    if(spawnSet)
+    {
+        std::filesystem::path spawnPath(mapPath);
+        spawnPath.replace_extension(".spawn.json");
+
+        std::ofstream spawnFile(spawnPath);
+        if(spawnFile)
+        {
+            spawnFile << json{
+                {"tileX", spawnTileX},
+                {"tileY", spawnTileY}
+            }.dump(4) << '\n';
+            std::cout << "Saved spawn marker to " << spawnPath << "\n";
+        }
+        else
+        {
+            std::cerr << "Could not save spawn marker to " << spawnPath << "\n";
+        }
     }
 
 }

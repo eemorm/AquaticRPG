@@ -19,6 +19,7 @@ private:
 
 
     int selected = 1;
+    std::vector<int> randomSelection;
 
 
     sf::Vector2f position =
@@ -44,11 +45,13 @@ public:
     );
 
 
-    void handleClick(
-        sf::Vector2i mouse
+    bool handleClick(
+        sf::Vector2i mouse,
+        bool addToRandomSelection
     );
 
 
     int getSelected() const;
+    int getRandomTile() const;
 
 };

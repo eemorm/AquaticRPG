@@ -20,6 +20,10 @@ private:
 
     bool erasing = false;
 
+    bool spawnSet = false;
+    int spawnTileX = 0;
+    int spawnTileY = 0;
+
 
     std::string mapPath;
 
@@ -80,6 +84,8 @@ private:
 
 
     void drawPalette();
+
+    void drawSpawnMarker();
 
 
 

@@ -1,6 +1,8 @@
 #include "TilePalette.hpp"
 
 #include <iostream>
+#include <algorithm>
+#include <random>
 
 
 
@@ -22,6 +24,10 @@ void TilePalette::load(
 
     if(!tileIDs.empty())
         selected = tileIDs[0];
+
+    randomSelection.clear();
+    if(!tileIDs.empty())
+        randomSelection.push_back(selected);
 
 
     std::cout
@@ -85,7 +91,10 @@ void TilePalette::draw(
 
 
 
-        if(id == selected)
+        const bool inRandomSelection =
+            std::find(randomSelection.begin(), randomSelection.end(), id) != randomSelection.end();
+
+        if(id == selected || inRandomSelection)
         {
 
             sf::RectangleShape outline;
@@ -115,9 +124,7 @@ void TilePalette::draw(
             );
 
 
-            outline.setOutlineColor(
-                sf::Color::Yellow
-            );
+            outline.setOutlineColor(id == selected ? sf::Color::Yellow : sf::Color::Cyan);
 
 
             window.draw(outline);
@@ -144,8 +151,9 @@ void TilePalette::draw(
 
 
 
-void TilePalette::handleClick(
-    sf::Vector2i mouse
+bool TilePalette::handleClick(
+    sf::Vector2i mouse,
+    bool addToRandomSelection
 )
 {
 
@@ -174,6 +182,19 @@ void TilePalette::handleClick(
 
             selected = id;
 
+            if(addToRandomSelection)
+            {
+                auto found = std::find(randomSelection.begin(), randomSelection.end(), id);
+                if(found == randomSelection.end())
+                    randomSelection.push_back(id);
+                else if(randomSelection.size() > 1)
+                    randomSelection.erase(found);
+            }
+            else
+            {
+                randomSelection = {id};
+            }
+
 
             std::cout
                 << "Selected tile "
@@ -181,7 +202,7 @@ void TilePalette::handleClick(
                 << "\n";
 
 
-            return;
+            return true;
         }
 
 
@@ -196,6 +217,8 @@ void TilePalette::handleClick(
             y += 40;
         }
     }
+
+    return false;
 }
 
 
@@ -206,4 +229,14 @@ void TilePalette::handleClick(
 int TilePalette::getSelected() const
 {
     return selected;
+}
+
+int TilePalette::getRandomTile() const
+{
+    if(randomSelection.empty())
+        return selected;
+
+    static std::mt19937 generator(std::random_device{}());
+    std::uniform_int_distribution<std::size_t> pick(0, randomSelection.size() - 1);
+    return randomSelection[pick(generator)];
 }
