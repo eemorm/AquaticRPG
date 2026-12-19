@@ -38,11 +38,8 @@ int main()
     Input::bind("right", sf::Keyboard::D);
 
     Player player(Assets::getTexture("assets/textures/dude.png"));
-
-    std::unique_ptr<World> currentWorld;
-    World lab("maps/lab1.json", &player);
     
-    currentWorld = std::make_unique<World>(lab);
+    auto currentWorld = std::make_unique<World>("maps/lab1.json", &player);
 
     Assets::playMusic("assets/music/veryunfinished.mp3", true, 10.f);
 
