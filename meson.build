@@ -22,7 +22,7 @@ sfml_dep = declare_dependency(
 )
 
 # Source files
-srcs = ['src/main.cpp']
+srcs = ['src/main.cpp', 'src/MovementComponent.cpp']
 
 # Executable
 executable('AquaticRPG',

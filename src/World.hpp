@@ -1,11 +1,13 @@
 #pragma once
 
 #include <algorithm>
+#include <filesystem>
 #include <memory>
 #include <vector>
 
 #include "GameMap.hpp"
 #include "CollisionManager.hpp"
+#include "InputManager.hpp"
 #include "Player.hpp"
 #include "WorldModule.hpp"
 
@@ -47,13 +49,23 @@ class World
         }
         GameMap& getMap() { return map; }
         void addModule(std::unique_ptr<WorldModule> module) { modules.push_back(std::move(module)); }
+        void updatePlayer(Player& player, float dt)
+        {
+            player.update(dt, *this);
+            if (Input::pressed("interact"))
+                interactNear(player.getHitboxCenter(), map.getTileSize() * 1.5f);
+        }
         bool canMove(sf::FloatRect bounds)
         {
-            return Collision::canMove(map, bounds) &&
-                std::none_of(modules.begin(), modules.end(), [&](auto& module)
-                {
-                    return module->hasCollision() && module->getCollisionBounds().intersects(bounds);
-                });
+            if (!Collision::canMove(map, bounds))
+                return false;
+
+            for (auto& module : modules)
+            {
+                if (module->hasCollision() && module->getCollisionBounds().intersects(bounds))
+                    return false;
+            }
+            return true;
         }
         void interactNear(sf::Vector2f position, float reach)
         {

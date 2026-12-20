@@ -1,0 +1,39 @@
+#pragma once
+
+#include <memory>
+#include <utility>
+#include <vector>
+
+#include "AssetManager.hpp"
+#include "Door.hpp"
+#include "Generator.hpp"
+#include "World.hpp"
+
+namespace Lab1
+{
+    inline Generator* addGenerator(World& world, sf::Texture& texture,
+                                   sf::Vector2f position, sf::Vector2f sizeInTiles)
+    {
+        float tileSize = static_cast<float>(world.getMap().getTileSize());
+        auto generator = std::make_unique<Generator>(position, texture, sizeInTiles * tileSize);
+        auto* placedGenerator = generator.get();
+        world.addModule(std::move(generator));
+        return placedGenerator;
+    }
+
+    inline void addModules(World& world)
+    {
+        auto& generatorTexture = Assets::getTexture("assets/textures/environment/generator.png");
+
+        std::vector<Generator*> generators{
+            addGenerator(world, generatorTexture, {896.f, 432.f}, {2.f, 2.f}),
+            addGenerator(world, generatorTexture, {1136.f, 928.f}, {2.f, 2.f}),
+            addGenerator(world, generatorTexture, {1840.f, 464.f}, {2.f, 2.f})
+        };
+
+        auto& doorTexture = Assets::getTexture("assets/textures/environment/door.png");
+        float tileSize = static_cast<float>(world.getMap().getTileSize());
+        world.addModule(std::make_unique<Door>(sf::Vector2f{2528.f, 832.f}, doorTexture,
+            sf::Vector2f{1.f, 1.f} * tileSize, std::move(generators)));
+    }
+}

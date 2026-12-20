@@ -1,6 +1,5 @@
 #pragma once
 
-#include <functional>
 #include <SFML/Graphics.hpp>
 #include "MovementComponent.hpp"
 #include "HitboxComponent.hpp"
@@ -16,9 +15,9 @@ class Player
     public:
         Player(sf::Texture& texture) : sprite(texture) {}
 
-        void update(float dt, const std::function<bool(sf::FloatRect)>& canMove)
+        void update(float dt, World& world)
         {
-            movement.update(position, dt, hitbox, canMove);
+            movement.update(position, dt, hitbox, world);
             sprite.setPosition(position);
         }
         void draw(sf::RenderWindow& window)
