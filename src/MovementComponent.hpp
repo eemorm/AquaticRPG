@@ -1,8 +1,9 @@
 #pragma once
 
+#include <cmath>
+#include <functional>
 #include <SFML/Graphics.hpp>
 #include "InputManager.hpp"
-#include "CollisionManager.hpp"
 #include "HitboxComponent.hpp"
 
 class MovementComponent
@@ -12,7 +13,8 @@ class MovementComponent
     public:
         MovementComponent() {}
 
-        void update(sf::Vector2f& pos, float dt, HitboxComponent &hitbox)
+        void update(sf::Vector2f& pos, float dt, HitboxComponent& hitbox,
+                    const std::function<bool(sf::FloatRect)>& canMove)
         {
             sf::Vector2f direction(0.f, 0.f);
 
@@ -30,14 +32,14 @@ class MovementComponent
 
             sf::Vector2f newPos = pos;
             newPos.x += direction.x * speed * dt;
-            if(Collision::canMove(hitbox.getBounds(newPos)))
+            if(canMove(hitbox.getBounds(newPos)))
             {
                 pos.x = newPos.x;
             }
 
             newPos = pos;
             newPos.y += direction.y * speed * dt;
-            if(Collision::canMove(hitbox.getBounds(newPos)))
+            if(canMove(hitbox.getBounds(newPos)))
             {
                 pos.y = newPos.y;
             }

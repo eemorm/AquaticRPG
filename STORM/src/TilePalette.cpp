@@ -73,17 +73,11 @@ void TilePalette::draw(
 
 
 
-        sprite.setPosition(
-            static_cast<float>(x),
-            static_cast<float>(y)
-        );
-
-
-
-        sprite.setScale(
-            2.f,
-            2.f
-        );
+        const auto bounds = sprite.getLocalBounds();
+        const float scale = 32.f / std::max(bounds.width, bounds.height);
+        sprite.setOrigin(bounds.width / 2.f, bounds.height / 2.f);
+        sprite.setPosition(x + 16.f, y + 16.f);
+        sprite.setScale(scale, scale);
 
 
 

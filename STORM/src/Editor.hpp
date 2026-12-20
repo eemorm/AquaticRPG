@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <SFML/Graphics.hpp>
 
 #include "Map.hpp"
@@ -73,7 +74,8 @@ private:
         int y
     );
 
-    void drawLayerText();
+    std::optional<sf::Vector2i> getHoveredTile() const;
+    void drawLayerText(const std::optional<sf::Vector2i>& hoveredTile);
 
     void drawLayer(
         Map::Layer layer

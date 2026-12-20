@@ -1,5 +1,6 @@
 #include "Editor.hpp"
 
+#include <algorithm>
 #include <iostream>
 #include <filesystem>
 #include <fstream>
@@ -412,7 +413,25 @@ void Editor::update()
 
 
 
-void Editor::drawLayerText()
+std::optional<sf::Vector2i> Editor::getHoveredTile() const
+{
+    const sf::Vector2i mouse = sf::Mouse::getPosition(window);
+    if(!window.getViewport(camera).contains(mouse))
+        return std::nullopt;
+
+    const sf::Vector2f world = window.mapPixelToCoords(mouse, camera);
+    const int tileSize = map.getTileSize();
+    if(world.x < 0.f || world.y < 0.f ||
+       world.x / tileSize >= map.getWidth() || world.y / tileSize >= map.getHeight())
+        return std::nullopt;
+
+    return sf::Vector2i{
+        static_cast<int>(world.x / tileSize),
+        static_cast<int>(world.y / tileSize)
+    };
+}
+
+void Editor::drawLayerText(const std::optional<sf::Vector2i>& hoveredTile)
 {
     std::string name;
 
@@ -433,6 +452,16 @@ void Editor::drawLayerText()
     }
 
 
+    std::string positionText = "\nTile: --\nOrigin: --";
+    if(hoveredTile)
+    {
+        const int tileSize = map.getTileSize();
+        positionText = "\nTile: " + std::to_string(hoveredTile->x) + ", " +
+            std::to_string(hoveredTile->y) +
+            "\nOrigin: " + std::to_string(hoveredTile->x * tileSize) + ", " +
+            std::to_string(hoveredTile->y * tileSize);
+    }
+
     layerText.setString(
         "Layer: " + name +
         "\nRotation: " +
@@ -441,7 +470,7 @@ void Editor::drawLayerText()
             ? "\nSpawn: (" + std::to_string(spawnTileX) + ", " +
               std::to_string(spawnTileY) + ")"
             : "\nSpawn: unset") +
-        "\nShift+click to set"
+        "\nShift+click to set" + positionText
     );
 
 
@@ -528,10 +557,10 @@ void Editor::drawLayer(
                 );
 
 
-            sprite.setOrigin(
-                tileSize / 2.f,
-                tileSize / 2.f
-            );
+            const auto bounds = sprite.getLocalBounds();
+            const float scale = tileSize / std::max(bounds.width, bounds.height);
+            sprite.setOrigin(bounds.width / 2.f, bounds.height / 2.f);
+            sprite.setScale(scale, scale);
 
 
             sprite.setPosition(
@@ -688,6 +717,7 @@ void Editor::drawSpawnMarker()
 
 void Editor::draw()
 {
+    const auto hoveredTile = getHoveredTile();
 
     window.setView(
         camera
@@ -715,6 +745,17 @@ void Editor::draw()
 
     drawSpawnMarker();
 
+    if(hoveredTile)
+    {
+        const float tileSize = static_cast<float>(map.getTileSize());
+        sf::RectangleShape outline({tileSize, tileSize});
+        outline.setPosition(hoveredTile->x * tileSize, hoveredTile->y * tileSize);
+        outline.setFillColor(sf::Color::Transparent);
+        outline.setOutlineColor(sf::Color::Cyan);
+        outline.setOutlineThickness(-1.f);
+        window.draw(outline);
+    }
+
 
 
 
@@ -725,7 +766,7 @@ void Editor::draw()
 
     drawPalette();
 
-    drawLayerText();
+    drawLayerText(hoveredTile);
 }
 
 

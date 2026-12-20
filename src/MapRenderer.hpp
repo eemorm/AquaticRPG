@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <SFML/Graphics.hpp>
 
 #include "GameMap.hpp"
@@ -58,7 +59,7 @@ class MapRenderer
                         continue;
 
                     sprite.setTexture(
-                        tiles.getTexture(id)
+                        tiles.getTexture(id), true
                     );
 
                     float size =
@@ -67,10 +68,10 @@ class MapRenderer
                         );
 
 
-                    sprite.setOrigin(
-                        size / 2.f,
-                        size / 2.f
-                    );
+                    const auto bounds = sprite.getLocalBounds();
+                    const float scale = size / std::max(bounds.width, bounds.height);
+                    sprite.setOrigin(bounds.width / 2.f, bounds.height / 2.f);
+                    sprite.setScale(scale, scale);
 
 
                     sprite.setPosition(

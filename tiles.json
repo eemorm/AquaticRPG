@@ -51,6 +51,14 @@
         {
             "id": 13,
             "texture": "paper.png"
+        },
+        {
+            "id": 14,
+            "texture": "door.png"
+        },
+        {
+            "id": 15,
+            "texture": "generator.png"
         }
     ]
 }
