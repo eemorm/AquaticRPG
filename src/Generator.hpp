@@ -14,14 +14,14 @@ class Generator : public WorldModule
             : sprite(t)
         {
             sprite.setPosition(p);
-            const auto bounds = sprite.getLocalBounds();
+            auto bounds = sprite.getLocalBounds();
             if (bounds.width > 0.f && bounds.height > 0.f)
                 sprite.setScale(size.x / bounds.width, size.y / bounds.height);
         }
         bool isOn() { return isActive; }
         sf::Vector2f getPosition() override
         {
-            const auto bounds = getCollisionBounds();
+            auto bounds = getCollisionBounds();
             return {bounds.left + bounds.width / 2.f, bounds.top + bounds.height / 2.f};
         }
         bool hasCollision() override { return true; }
