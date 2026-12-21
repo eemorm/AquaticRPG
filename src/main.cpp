@@ -7,9 +7,10 @@
 #include "Player.hpp"
 #include "Lab1.hpp"
 #include "World.hpp"
-#include "ui/UIManager.hpp"
-#include "ui/UILabel.hpp"
-#include "ui/UIPanel.hpp"
+#include "Inventory.hpp"
+#include "InventoryUI.hpp"
+#include "ItemDB.hpp"
+#include "ui/UI.hpp"
 
 int main() 
 {
@@ -43,22 +44,28 @@ int main()
 
     UIManager ui;
     ui.setVirtualSize(windowSize);
+    UITheme uiTheme{
+        .font = Assets::getFont("assets/fonts/sharetech.ttf"),
+        .panelColor = {25, 36, 56},
+        .borderColor = {100, 140, 180},
+        .backgroundColor = {19, 42, 79},
+        .accentColor = {170, 207, 239}
+    };
 
-    /*
-    UIScreen screen;
-
-    auto panel = std::make_unique<UIPanel>();
-    panel->setPosition({0.f, 0.f});
-    panel->setSize(sf::Vector2f(windowSize));
-    panel->setColor(sf::Color(19, 42, 79));
-    screen.addElement(std::move(panel));
-
-    auto name = std::make_unique<UILabel>(Assets::getFont("assets/fonts/sharetech.ttf"), "Inventory");
-    name->setPosition({20.f, 20.f});
-    screen.addElement(std::move(name));
-
-    ui.pushScreen(std::move(screen));
-    */
+    Inventory inventory(36);
+    inventory.add(ItemDB::LabNote);
+    inventory.add(ItemDB::LabNote);
+    inventory.add(ItemDB::LabNote);
+    inventory.add(ItemDB::LabNote);
+    inventory.add(ItemDB::LabNote);
+    inventory.add(ItemDB::LabNote);
+    inventory.add(ItemDB::LabNote);
+    inventory.add(ItemDB::LabNote);
+    inventory.add(ItemDB::LabNote);
+    inventory.add(ItemDB::LabNote);
+    inventory.add(ItemDB::LabNote);
+    inventory.add(ItemDB::LabNote);
+    inventory.add(ItemDB::test);
 
     Assets::playMusic("assets/music/vocalchop.mp3", true, 10.f);
 
@@ -72,6 +79,21 @@ int main()
             {
                 window.close();
                 break;
+            }
+            if (e.type == sf::Event::KeyReleased && e.key.code == sf::Keyboard::I)
+            {
+                if (inventory.isOpen())
+                {
+                    ui.popScreen();
+                }
+                else
+                {
+                    UIScreen screen;
+                    screen.setModal(true);
+                    screen.addElement(std::make_unique<InventoryUI>(inventory, windowSize, uiTheme));
+                    ui.pushScreen(std::move(screen));
+                }
+                inventory.changeInventoryOpenStatus();
             }
 
             ui.handleEvent(e, window);

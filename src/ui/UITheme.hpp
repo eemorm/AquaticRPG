@@ -12,4 +12,6 @@ struct UITheme
     sf::Color progressColor{84, 200, 180};
     unsigned int characterSize = 18;
     float borderThickness = 1.f;
+    sf::Color backgroundColor{16, 24, 32};
+    sf::Color accentColor = sf::Color::White;
 };

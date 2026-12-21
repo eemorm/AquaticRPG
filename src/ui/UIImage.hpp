@@ -8,12 +8,15 @@ class UIImage : public UIElement
         sf::Sprite sprite;
 
     public:
+        UIImage() = default;
+
         explicit UIImage(sf::Texture& texture) : sprite(texture)
         {
             auto textureBounds = sprite.getLocalBounds();
             setSize({textureBounds.width, textureBounds.height});
         }
 
+        void setTexture(sf::Texture& texture) { sprite.setTexture(texture, true); }
         void setTextureRect(sf::IntRect rect) { sprite.setTextureRect(rect); }
 
     protected:
