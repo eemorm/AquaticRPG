@@ -36,7 +36,6 @@ class DialogueUI : public UIElement
         std::vector<sf::String> wrappedLines;
         std::size_t currentEntryIndex = 0;
         std::size_t currentLine = 0;
-        std::size_t firstVisibleLine = 0;
         std::size_t visibleCharacters = 0;
         float revealTimer = 0.f;
         bool pausedAfterSkip = false;
@@ -78,10 +77,15 @@ class DialogueUI : public UIElement
                 wrappedLines.emplace_back();
         }
 
+        std::size_t firstVisibleLine()
+        {
+            return std::max(currentLine + 1, maxVisibleLines) - maxVisibleLines;
+        }
+
         void refreshText()
         {
             sf::String visibleText;
-            for (std::size_t line = firstVisibleLine; line < currentLine; ++line)
+            for (std::size_t line = firstVisibleLine(); line < currentLine; ++line)
             {
                 visibleText += wrappedLines[line];
                 visibleText += '\n';
@@ -96,7 +100,6 @@ class DialogueUI : public UIElement
             titleLabel.setText(entry.speaker);
             wrapText(entry.text);
             currentLine = 0;
-            firstVisibleLine = 0;
             visibleCharacters = 0;
             revealTimer = 0.f;
             pausedAfterSkip = false;
@@ -121,8 +124,8 @@ class DialogueUI : public UIElement
                      2.f * padding + titleHeight + maxVisibleLines * lineHeight});
             panel.setSize(getSize());
             titleLabel.setPosition({padding, padding});
-            titleLabel.setColor(theme.accentColor);
             textLabel.setPosition({padding, padding + titleHeight});
+            textLabel.setColor(theme.accentColor);
         }
 
         void setDialogue(DialogueSet newDialogueSet)
@@ -146,15 +149,13 @@ class DialogueUI : public UIElement
             while (revealTimer >= secondsPerCharacter && !isTextFinished())
             {
                 revealTimer -= secondsPerCharacter;
-                if (visibleCharacters == wrappedLines[currentLine].getSize())
-                {
-                    ++currentLine;
-                    visibleCharacters = 0;
-                    if (currentLine - firstVisibleLine == maxVisibleLines)
-                        ++firstVisibleLine;
-                }
                 if (visibleCharacters < wrappedLines[currentLine].getSize())
                     ++visibleCharacters;
+                else
+                {
+                    ++currentLine;
+                    visibleCharacters = wrappedLines[currentLine].isEmpty() ? 0 : 1;
+                }
             }
             refreshText();
         }
@@ -178,7 +179,7 @@ class DialogueUI : public UIElement
                 return;
             }
 
-            currentLine = std::min(firstVisibleLine + maxVisibleLines, wrappedLines.size()) - 1;
+            currentLine = std::min(firstVisibleLine() + maxVisibleLines, wrappedLines.size()) - 1;
             visibleCharacters = wrappedLines[currentLine].getSize();
             revealTimer = 0.f;
             pausedAfterSkip = !isTextFinished();

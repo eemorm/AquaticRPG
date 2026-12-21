@@ -1,4 +1,5 @@
 #include "Camera.hpp"
+#include "Dialogue.hpp"
 #include "InputManager.hpp"
 #include "TimeManager.hpp"
 #include "AssetManager.hpp"
@@ -38,9 +39,6 @@ int main()
     Input::bind("interact", sf::Keyboard::E);
 
     Player player(Assets::getTexture("assets/textures/dude.png"));
-    
-    World world("maps/lab1.json", &player);
-    Lab1::addModules(world);
 
     UIManager ui;
     ui.setVirtualSize(windowSize);
@@ -51,6 +49,11 @@ int main()
         .backgroundColor = {19, 42, 79},
         .accentColor = {170, 207, 239}
     };
+
+    Dialogue dialogue(ui, uiTheme, windowSize, "assets/dialogue.txt");
+
+    World world("maps/lab1.json", &player);
+    Lab1::addModules(world, dialogue);
 
     Inventory inventory(36);
     inventory.add(ItemDB::LabNote);
@@ -69,6 +72,7 @@ int main()
 
     Assets::playMusic("assets/music/vocalchop.mp3", true, 10.f);
 
+    Time::clock.restart();
     while (window.isOpen()) 
     {
         bool blockGameplayInput = ui.blocksGameplayInput();
@@ -80,6 +84,8 @@ int main()
                 window.close();
                 break;
             }
+            if (dialogue.handleEvent(e))
+                continue;
             if (e.type == sf::Event::KeyReleased && e.key.code == sf::Keyboard::I)
             {
                 if (inventory.isOpen())
@@ -104,6 +110,8 @@ int main()
 
         Input::update(); 
         Time::update();
+
+        dialogue.update(Time::delta);
 
         if (!blockGameplayInput)
             world.updatePlayer(player, Time::delta);

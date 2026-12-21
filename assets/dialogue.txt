@@ -1,0 +1,9 @@
+Set 1:
+Lab Note: Yesterday, I fell on the stairs outside the generator room. By the time I got up, the lights had gone out and the door would no longer open. I followed the cables along the wall and found three generators feeding the same door. One was beside the stairs, another was across the flooded room, and the last was tucked behind the storage shelves. I tried the door after starting the first two. It stayed shut until the third one was running. If you hear a click and the door still won't move, follow the cables again. One of the generators might have stopped.
+Lab Note: Next time, bring a flashlight.
+Technician: Space or a left click closes this test.
+
+Set 2:
+Joe: Did you get the generators running?
+Player: All three. Try the door now.
+Joe: It worked.

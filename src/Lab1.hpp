@@ -8,6 +8,8 @@
 #include "Door.hpp"
 #include "Generator.hpp"
 #include "World.hpp"
+#include "Dialogue.hpp"
+#include "LabNote.hpp"
 
 namespace Lab1
 {
@@ -21,7 +23,7 @@ namespace Lab1
         return placedGenerator;
     }
 
-    inline void addModules(World& world)
+    inline void addModules(World& world, Dialogue& dialogue)
     {
         auto& generatorTexture = Assets::getTexture("assets/textures/environment/generator.png");
 
@@ -35,5 +37,8 @@ namespace Lab1
         float tileSize = static_cast<float>(world.getMap().getTileSize());
         world.addModule(std::make_unique<Door>(sf::Vector2f{2528.f, 832.f}, doorTexture,
             sf::Vector2f{1.f, 1.f} * tileSize, std::move(generators)));
+
+        auto& paper = Assets::getTexture("assets/textures/environment/paper.png");
+        world.addModule(std::make_unique<LabNote>(paper, sf::Vector2f{304.f, 752.f}, dialogue, 2));
     }
 }
