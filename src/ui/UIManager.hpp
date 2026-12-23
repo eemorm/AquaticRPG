@@ -36,11 +36,8 @@ class UIManager
     public:
         // A zero dimension uses the target size as the UI resolution.
         void setVirtualSize(sf::Vector2u size) { virtualSize = size; }
-
         void setScreen(UIScreen nextScreen) { getActiveScreen() = std::move(nextScreen); }
-
         void pushScreen(UIScreen screen) { overlays.push_back(std::move(screen)); }
-
         bool popScreen()
         {
             if (overlays.empty())

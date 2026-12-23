@@ -68,7 +68,7 @@ int main()
     inventory.add(ItemDB::LabNote);
     inventory.add(ItemDB::LabNote);
     inventory.add(ItemDB::LabNote);
-    inventory.add(ItemDB::test);
+    inventory.add(ItemDB::ShockBaton);
 
     Assets::playMusic("assets/music/vocalchop.mp3", true, 10.f);
 
@@ -96,7 +96,7 @@ int main()
                 {
                     UIScreen screen;
                     screen.setModal(true);
-                    screen.addElement(std::make_unique<InventoryUI>(inventory, windowSize, uiTheme));
+                    screen.addElement(std::make_unique<InventoryUI>(inventory, player, windowSize, uiTheme));
                     ui.pushScreen(std::move(screen));
                 }
                 inventory.changeInventoryOpenStatus();

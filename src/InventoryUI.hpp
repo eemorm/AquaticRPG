@@ -8,6 +8,7 @@
 
 #include "AssetManager.hpp"
 #include "Inventory.hpp"
+#include "Player.hpp"
 #include "ui/UIContainer.hpp"
 #include "ui/UIImage.hpp"
 #include "ui/UILabel.hpp"
@@ -16,6 +17,7 @@
 class InventoryUI : public UIContainer
 {
     private:
+        Player& player;
         std::vector<Item> items;
         sf::Vector2f gridPosition{56.f, 138.f};
         sf::Vector2f slotSize{100.f, 78.f};
@@ -34,8 +36,9 @@ class InventoryUI : public UIContainer
         }
 
     public:
-        InventoryUI(Inventory& inventory, sf::Vector2u windowSize, UITheme theme)
-            : items(inventory.getItems()),
+        InventoryUI(Inventory& inventory, Player& player, sf::Vector2u windowSize, UITheme theme)
+            : player(player),
+              items(inventory.getItems()),
               moneyText(theme, L"MONEY  \u2014"),
               previewName(theme, ""),
               previewDescription(theme, "")
@@ -158,7 +161,10 @@ class InventoryUI : public UIContainer
     protected:
         bool onEvent(sf::Event& event, sf::Vector2f mouse, sf::FloatRect bounds) override
         {
-            if (event.type != sf::Event::MouseMoved)
+            bool leftClick = event.type == sf::Event::MouseButtonPressed &&
+                event.mouseButton.button == sf::Mouse::Left;
+
+            if (event.type != sf::Event::MouseMoved && !leftClick)
                 return UIContainer::onEvent(event, mouse, bounds);
 
             auto localMouse = mouse - sf::Vector2f{bounds.left, bounds.top} - gridPosition;
@@ -172,6 +178,10 @@ class InventoryUI : public UIContainer
                 return false;
 
             showItem(items[index]);
+
+            if (leftClick)
+                player.equipWeapon(items[index]);
+
             return true;
         }
 

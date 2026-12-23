@@ -3,6 +3,7 @@
 #include <SFML/Graphics.hpp>
 #include "MovementComponent.hpp"
 #include "HitboxComponent.hpp"
+#include "Item.hpp"
 
 class Player
 {
@@ -12,6 +13,8 @@ class Player
 
         MovementComponent movement;
         HitboxComponent hitbox{{9,8}, {4,24}};
+
+        Item equippedWeapon{};
     public:
         Player(sf::Texture& texture) : sprite(texture) {}
 
@@ -32,4 +35,14 @@ class Player
             return {bounds.left + bounds.width / 2.f, bounds.top + bounds.height / 2.f};
         }
         void setPosition(sf::Vector2f pos) { position = pos; sprite.setPosition(position); }
+
+        void equipWeapon(Item& item)
+        {
+            if (item.type != ItemType::Weapon)
+                return;
+
+            equippedWeapon = item;
+        }
+        void unequipWeapon() { equippedWeapon = Item{}; }
+        int getWeaponAttackBonus() { if (equippedWeapon.type == ItemType::Weapon) return equippedWeapon.attackBonus; return 0;}
 };
