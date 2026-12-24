@@ -3,6 +3,7 @@
 #include "InputManager.hpp"
 #include "TimeManager.hpp"
 #include "AssetManager.hpp"
+#include "BattleManager.hpp"
 #include "TileDatabase.hpp"
 #include "MapRenderer.hpp"
 #include "Player.hpp"
@@ -52,10 +53,11 @@ int main()
     };
 
     Dialogue dialogue(ui, uiTheme, windowSize, "assets/dialogue.txt");
+    BattleManager battle(player, ui, uiTheme, windowSize);
 
     Inventory inventory(36);
     World world("maps/lab1.json", &player);
-    Lab1::addModules(world, dialogue, inventory);
+    Lab1::addModules(world, dialogue, inventory, battle);
 
     inventory.add(ItemDB::LabNote);
     inventory.add(ItemDB::LabNote);
@@ -87,7 +89,7 @@ int main()
             }
             if (dialogue.handleEvent(e))
                 continue;
-            if (e.type == sf::Event::KeyReleased && e.key.code == sf::Keyboard::I)
+            if (!battle.isOpen() && e.type == sf::Event::KeyReleased && e.key.code == sf::Keyboard::I)
             {
                 if (inventory.isOpen())
                 {
@@ -117,12 +119,15 @@ int main()
         if (!blockGameplayInput)
             world.updatePlayer(player, Time::delta);
 
-        camera.follow(player.getSprite().getPosition());
         window.clear();
-        camera.apply(window);
-        renderer.draw(window, world.getMap(), tiles);
-        world.drawModules(window);
-        player.draw(window);
+        if (!battle.isOpen())
+        {
+            camera.follow(player.getSprite().getPosition());
+            camera.apply(window);
+            renderer.draw(window, world.getMap(), tiles);
+            world.drawModules(window);
+            player.draw(window);
+        }
         ui.draw(window);
         window.display();
     }

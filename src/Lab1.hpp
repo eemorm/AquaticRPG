@@ -7,6 +7,8 @@
 #include "AssetManager.hpp"
 #include "Door.hpp"
 #include "Generator.hpp"
+#include "EnemyDB.hpp"
+#include "EnemyEncounter.hpp"
 #include "GroundItem.hpp"
 #include "ItemDB.hpp"
 #include "World.hpp"
@@ -25,7 +27,7 @@ namespace Lab1
         return placedGenerator;
     }
 
-    inline void addModules(World& world, Dialogue& dialogue, Inventory& inventory)
+    inline void addModules(World& world, Dialogue& dialogue, Inventory& inventory, BattleManager& battle)
     {
         auto& generatorTexture = Assets::getTexture("assets/textures/environment/generator.png");
 
@@ -51,5 +53,8 @@ namespace Lab1
                                                     sf::Vector2f{328.f, 728.f}));
         world.addModule(std::make_unique<GroundItem>(ItemDB::PressureCharm, inventory,
                                                     sf::Vector2f{344.f, 760.f}));
+
+        world.addModule(std::make_unique<EnemyEncounter>(battle, EnemyDB::TrainingDrone,
+                                                        sf::Vector2f{376.f, 760.f}));
     }
 }

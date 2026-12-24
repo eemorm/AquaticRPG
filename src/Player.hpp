@@ -3,8 +3,9 @@
 #include <SFML/Graphics.hpp>
 #include "MovementComponent.hpp"
 #include "HitboxComponent.hpp"
+#include "HealthComponent.hpp"
 #include "Item.hpp"
-#include "PlayerStats.hpp"
+#include "StatsComponent.hpp"
 
 class Player
 {
@@ -14,12 +15,13 @@ class Player
 
         MovementComponent movement;
         HitboxComponent hitbox{{9,8}, {4,24}};
+        HealthComponent health{30};
 
         Item equippedWeapon{};
         Item equippedArmor{};
         Item equippedAccessory{};
 
-        PlayerStats stats{};
+        StatsComponent stats{};
     public:
         Player(sf::Texture& texture) : sprite(texture) {}
 
@@ -34,6 +36,7 @@ class Player
         }
 
         sf::Sprite& getSprite() { return sprite; }
+        HealthComponent& getHealthComponent() { return health; }
         sf::Vector2f getHitboxCenter()
         {
             const auto bounds = hitbox.getBounds(position);

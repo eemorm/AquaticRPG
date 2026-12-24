@@ -1,6 +1,6 @@
 #pragma once
 
-struct PlayerStats
+struct StatsComponent
 {
     int attack;
     int defense;
