@@ -1,15 +1,21 @@
 #pragma once
 
 #include <algorithm>
+#include <cstddef>
 #include <memory>
+#include <string>
 #include <utility>
+#include <vector>
 
 #include <SFML/System.hpp>
 
 #include "AssetManager.hpp"
 #include "BattleUI.hpp"
 #include "Enemy.hpp"
+#include "Inventory.hpp"
+#include "ItemDB.hpp"
 #include "Player.hpp"
+#include "SpellDB.hpp"
 #include "ui/UIManager.hpp"
 
 class BattleManager
@@ -25,6 +31,7 @@ class BattleManager
 
     private:
         Player& player;
+        Inventory& inventory;
         UIManager& ui;
         UITheme theme;
         sf::Vector2u windowSize;
@@ -32,53 +39,121 @@ class BattleManager
         State state = State::Closed;
         Enemy enemy{"", 1, 0, 0};
 
-        void resolveRound()
+        void showCommands(BattleUI& screen, std::string message = "Choose a move.")
         {
-            auto& playerHealth = player.getHealthComponent();
-            if (!playerHealth.isAlive())
+            screen.setMenu(message,
             {
-                state = State::Lost;
+                {"Attack", [this](BattleUI& view)
+                {
+                    int power = player.getAttack() + player.getWeaponAttackBonus();
+                    hitEnemy(view, "Attack", power - enemy.getDefense());
+                }},
+                {"Magic", [this](BattleUI& view) { showSpells(view); }},
+                {"Item", [this](BattleUI& view) { showItems(view); }}
+            });
+        }
+
+        void showSpells(BattleUI& screen)
+        {
+            std::vector<BattleUI::Action> actions;
+            for (auto spell : SpellDB::startingSpells)
+            {
+                actions.push_back({spell.name, [this, spell](BattleUI& view)
+                {
+                    int defense = spell.ignoresDefense ? 0 : enemy.getDefense();
+                    hitEnemy(view, spell.name, player.getMagic() + spell.power - defense);
+                }});
+            }
+            actions.push_back({"Back", [this](BattleUI& view) { showCommands(view); }});
+            screen.setMenu("", std::move(actions));
+        }
+
+        void showItems(BattleUI& screen, std::string message = "")
+        {
+            auto items = inventory.getItems();
+            std::size_t medKitIndex = items.size();
+            int count = 0;
+            for (std::size_t i = 0; i < items.size(); ++i)
+            {
+                if (items[i].isHealingItem() && items[i].name == ItemDB::MedKit.name)
+                {
+                    if (medKitIndex == items.size())
+                        medKitIndex = i;
+                    ++count;
+                }
+            }
+
+            std::vector<BattleUI::Action> actions;
+            if (count > 0)
+            {
+                actions.push_back({ItemDB::MedKit.name + " x" + std::to_string(count),
+                    [this, medKitIndex](BattleUI& view) { useItem(view, medKitIndex); }});
+            }
+            actions.push_back({"Back", [this](BattleUI& view) { showCommands(view); }});
+            screen.setMenu(message, std::move(actions));
+        }
+
+        void useItem(BattleUI& screen, std::size_t index)
+        {
+            auto& health = player.getHealthComponent();
+            if (health.getHealth() == health.getMaxHealth())
+            {
+                showItems(screen, "Your HP is already full.");
                 return;
             }
 
+            int restored = inventory.useHealingItem(index, health);
+            if (restored == 0)
+                showItems(screen);
+            else
+                finishPlayerTurn(screen, "Used " + ItemDB::MedKit.name + ". Restored " + std::to_string(restored) + " HP.");
+        }
+
+        void hitEnemy(BattleUI& screen, std::string move, int damage)
+        {
+            auto& health = enemy.getHealthComponent();
+            int hpBefore = health.getHealth();
+            health.takeDamage(std::max(1, damage));
+            finishPlayerTurn(screen, move + " dealt " + std::to_string(hpBefore - health.getHealth()) + " damage.");
+        }
+
+        void finishPlayerTurn(BattleUI& screen, std::string report)
+        {
+            auto& playerHealth = player.getHealthComponent();
             auto& enemyHealth = enemy.getHealthComponent();
-            int playerAttackPower = player.getAttack() + player.getWeaponAttackBonus();
-            int damageToEnemy = std::max(1, playerAttackPower - enemy.getDefense());
-            enemyHealth.takeDamage(damageToEnemy);
+            int damageTaken = 0;
 
             if (!enemyHealth.isAlive())
             {
                 state = State::Won;
-                return;
+                report += " Victory.";
             }
-
-            int playerDefense = player.getDefense() + player.getEquippedArmor().defenseBonus;
-            int damageToPlayer = std::max(1, enemy.getAttack() - playerDefense);
-            playerHealth.takeDamage(damageToPlayer);
-
-            if (!playerHealth.isAlive())
-                state = State::Lost;
-        }
-
-        void handleAction(BattleUI& screen)
-        {
-            if (state != State::Fighting)
+            else
             {
-                closeBattle();
-                return;
+                int hpBefore = playerHealth.getHealth();
+                int defense = player.getDefense() + player.getEquippedArmor().defenseBonus;
+                playerHealth.takeDamage(std::max(1, enemy.getAttack() - defense));
+                damageTaken = hpBefore - playerHealth.getHealth();
+                report += " You took " + std::to_string(damageTaken) + ".";
+
+                if (!playerHealth.isAlive())
+                {
+                    state = State::Lost;
+                    report = "Defeat. HP restored on return.";
+                }
             }
 
-            resolveRound();
-            screen.updateHealth(player.getHealthComponent(), enemy.getHealthComponent());
-            if (state == State::Won)
-                screen.showResult("Victory");
-            else if (state == State::Lost)
-                screen.showResult("Defeat. HP restored on return.");
+            screen.updateHealth(playerHealth, enemyHealth, damageTaken > 0);
+            if (state == State::Fighting)
+                showCommands(screen, std::move(report));
+            else
+                screen.setMenu(report, {{"Return to Lab", [this](BattleUI&) { closeBattle(); }}});
         }
 
     public:
-        BattleManager(Player& player, UIManager& ui, UITheme theme, sf::Vector2u windowSize)
-            : player(player), ui(ui), theme(theme), windowSize(windowSize)
+        BattleManager(Player& player, Inventory& inventory, UIManager& ui,
+                      UITheme theme, sf::Vector2u windowSize)
+            : player(player), inventory(inventory), ui(ui), theme(theme), windowSize(windowSize)
         {
         }
 
@@ -93,9 +168,9 @@ class BattleManager
             if (!texture.empty())
                 enemySprite.setTexture(Assets::getTexture(texture));
             auto battle = std::make_unique<BattleUI>(theme, windowSize, enemy.getName(),
-                                                     player.getSprite(), enemySprite,
-                                                     [this](BattleUI& screen) { handleAction(screen); });
+                                                     player.getSprite(), enemySprite);
             battle->updateHealth(player.getHealthComponent(), enemy.getHealthComponent());
+            showCommands(*battle);
 
             UIScreen screen;
             screen.setModal(true);

@@ -7,7 +7,8 @@ enum class ItemType
     Normal,
     Weapon,
     Armor,
-    Accessory
+    Accessory,
+    Consumable
 };
 
 struct Item
@@ -20,4 +21,7 @@ struct Item
     int attackBonus = 0;
     int defenseBonus = 0;
     std::string effectDescription{};
+    int healAmount = 0;
+
+    bool isHealingItem() { return type == ItemType::Consumable && healAmount > 0; }
 };

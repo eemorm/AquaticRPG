@@ -1,5 +1,7 @@
 #pragma once
 
+#include <utility>
+
 #include "AssetManager.hpp"
 #include "Inventory.hpp"
 #include "WorldModule.hpp"
@@ -13,10 +15,10 @@ class GroundItem : public WorldModule
         bool collected = false;
 
     public:
-        GroundItem(const Item& item, Inventory& inventory, sf::Vector2f position)
-            : item(item), inventory(inventory), sprite(Assets::getTexture(item.texture))
+        GroundItem(Item pickup, Inventory& inventory, sf::Vector2f position)
+            : item(std::move(pickup)), inventory(inventory), sprite(Assets::getTexture(item.texture))
         {
-            const auto bounds = sprite.getLocalBounds();
+            auto bounds = sprite.getLocalBounds();
             sprite.setOrigin(bounds.width / 2.f, bounds.height / 2.f);
             sprite.setPosition(position);
         }

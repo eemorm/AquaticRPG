@@ -1,5 +1,7 @@
 #pragma once
 
+#include <utility>
+
 #include <SFML/Graphics.hpp>
 #include "MovementComponent.hpp"
 #include "HitboxComponent.hpp"
@@ -39,35 +41,36 @@ class Player
         HealthComponent& getHealthComponent() { return health; }
         sf::Vector2f getHitboxCenter()
         {
-            const auto bounds = hitbox.getBounds(position);
+            auto bounds = hitbox.getBounds(position);
             return {bounds.left + bounds.width / 2.f, bounds.top + bounds.height / 2.f};
         }
         void setPosition(sf::Vector2f pos) { position = pos; sprite.setPosition(position); }
 
-        void equipItem(const Item& item)
+        void equipItem(Item item)
         {
             switch (item.type)
             {
                 case ItemType::Weapon:
-                    equipWeapon(item);
+                    equipWeapon(std::move(item));
                     break;
                 case ItemType::Armor:
-                    equippedArmor = item;
+                    equippedArmor = std::move(item);
                     break;
                 case ItemType::Accessory:
-                    equippedAccessory = item;
+                    equippedAccessory = std::move(item);
                     break;
                 case ItemType::Normal:
+                case ItemType::Consumable:
                     break;
             }
         }
 
-        void equipWeapon(const Item& item)
+        void equipWeapon(Item item)
         {
             if (item.type != ItemType::Weapon)
                 return;
 
-            equippedWeapon = item;
+            equippedWeapon = std::move(item);
         }
         void unequipWeapon() { equippedWeapon = Item{}; }
 

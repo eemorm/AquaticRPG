@@ -53,6 +53,8 @@ namespace Lab1
                                                     sf::Vector2f{328.f, 728.f}));
         world.addModule(std::make_unique<GroundItem>(ItemDB::PressureCharm, inventory,
                                                     sf::Vector2f{344.f, 760.f}));
+        world.addModule(std::make_unique<GroundItem>(ItemDB::MedKit, inventory,
+                                                    sf::Vector2f{304.f, 776.f}));
 
         world.addModule(std::make_unique<EnemyEncounter>(battle, EnemyDB::TrainingDrone,
                                                         sf::Vector2f{376.f, 760.f}));

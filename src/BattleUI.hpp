@@ -2,8 +2,10 @@
 
 #include <algorithm>
 #include <functional>
+#include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "HealthComponent.hpp"
 #include "ui/UIButton.hpp"
@@ -13,7 +15,15 @@
 
 class BattleUI : public UIElement
 {
+    public:
+        struct Action
+        {
+            sf::String label;
+            std::function<void(BattleUI&)> select;
+        };
+
     private:
+        UITheme theme;
         UIPanel background;
         sf::Sprite playerSprite;
         sf::Sprite enemySprite;
@@ -24,7 +34,7 @@ class BattleUI : public UIElement
         UILabel message;
         UIProgressBar playerBar;
         UIProgressBar enemyBar;
-        UIButton action;
+        std::vector<std::unique_ptr<UIButton>> buttons;
         sf::Clock hitClock;
         int playerHPShown = -1;
         int enemyHPShown = -1;
@@ -64,11 +74,10 @@ class BattleUI : public UIElement
 
     public:
         BattleUI(UITheme theme, sf::Vector2u windowSize, std::string enemyName,
-                 sf::Sprite playerArt, sf::Sprite enemyArt, std::function<void(BattleUI&)> onAction)
-            : playerSprite(playerArt), enemySprite(enemyArt), commands(theme),
+                 sf::Sprite playerArt, sf::Sprite enemyArt)
+            : theme(theme), playerSprite(playerArt), enemySprite(enemyArt), commands(theme),
               enemyName(std::move(enemyName)), playerHP(theme, ""), enemyHP(theme, ""),
-              message(theme, "Choose a move."), playerBar(theme), enemyBar(theme),
-              action(theme, "Attack")
+              message(theme, ""), playerBar(theme), enemyBar(theme)
         {
             setSize(sf::Vector2f(windowSize));
             sf::Vector2f size = getSize();
@@ -100,42 +109,48 @@ class BattleUI : public UIElement
 
             message.setPosition({left, boxTop + 98.f});
             message.setColor(theme.accentColor);
-            action.setSize({192.f, 44.f});
-            action.setPosition({size.x - left - action.getSize().x, boxTop + 88.f});
-            action.setOnClick([this, onAction = std::move(onAction)] { onAction(*this); });
         }
 
-        void updateHealth(HealthComponent& player, HealthComponent& enemy)
+        void setMenu(sf::String text, std::vector<Action> actions)
         {
-            int taken = std::max(0, playerHPShown - player.getHealth());
-            int dealt = std::max(0, enemyHPShown - enemy.getHealth());
-            playerHit = taken > 0;
-            enemyHit = dealt > 0;
+            constexpr float buttonWidth = 144.f;
+            constexpr float gap = 12.f;
+            float x = getSize().x - 40.f - (buttonWidth + gap) * actions.size() + gap;
+            float y = commands.getPosition().y + 88.f;
+            std::vector<std::unique_ptr<UIButton>> nextButtons;
+            for (auto& action : actions)
+            {
+                auto button = std::make_unique<UIButton>(theme, action.label);
+                button->setSize({buttonWidth, 44.f});
+                button->setPosition({x, y});
+                button->setOnClick([this, select = std::move(action.select)] { select(*this); });
+                nextButtons.push_back(std::move(button));
+                x += buttonWidth + gap;
+            }
+            message.setText(text);
+            buttons = std::move(nextButtons);
+        }
+
+        void updateHealth(HealthComponent& player, HealthComponent& enemy, bool playerWasHit = false)
+        {
+            playerHit = playerWasHit || playerHPShown > player.getHealth();
+            enemyHit = enemyHPShown > enemy.getHealth();
             playerHPShown = player.getHealth();
             enemyHPShown = enemy.getHealth();
             if (playerHit || enemyHit)
-            {
                 hitClock.restart();
-                std::string text = "You dealt " + std::to_string(dealt) + " damage.";
-                if (playerHit)
-                    text += "  You took " + std::to_string(taken) + ".";
-                message.setText(text);
-            }
 
             showHealth(playerHP, playerBar, player, "You");
             showHealth(enemyHP, enemyBar, enemy, enemyName);
         }
 
-        void showResult(sf::String text)
-        {
-            message.setText(text);
-            action.setText("Return to Lab");
-        }
-
     protected:
         bool onEvent(sf::Event& event, sf::Vector2f mouse, sf::FloatRect bounds) override
         {
-            return action.handleEvent(event, mouse, {bounds.left, bounds.top});
+            for (auto& button : buttons)
+                if (button->handleEvent(event, mouse, {bounds.left, bounds.top}))
+                    return true;
+            return false;
         }
 
         void onDraw(sf::RenderTarget& target, sf::FloatRect bounds) override
@@ -154,6 +169,7 @@ class BattleUI : public UIElement
             playerBar.draw(target, origin);
             enemyBar.draw(target, origin);
             message.draw(target, origin);
-            action.draw(target, origin);
+            for (auto& button : buttons)
+                button->draw(target, origin);
         }
 };

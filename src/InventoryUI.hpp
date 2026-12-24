@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <memory>
@@ -14,19 +15,26 @@
 #include "ui/UIImage.hpp"
 #include "ui/UILabel.hpp"
 #include "ui/UIPanel.hpp"
+#include "ui/UIProgressBar.hpp"
 
 class InventoryUI : public UIContainer
 {
     private:
+        struct BackpackSlot
+        {
+            UIPanel frame;
+            UIImage icon;
+        };
+
         struct EquipmentSlot
         {
-            const Item& item;
+            Item& item;
             UILabel title;
             UIPanel frame;
             UIImage icon;
             UILabel emptyText;
 
-            EquipmentSlot(const Item& equippedItem, UITheme theme, const char* name)
+            EquipmentSlot(Item& equippedItem, UITheme theme, sf::String name)
                 : item(equippedItem), title(theme, name), frame(theme), emptyText(theme, "Empty")
             {
                 title.setCharacterSize(18);
@@ -41,7 +49,7 @@ class InventoryUI : public UIContainer
             void setPosition(sf::Vector2f position)
             {
                 frame.setPosition(position);
-                const float centerX = position.x + frame.getSize().x / 2.f;
+                float centerX = position.x + frame.getSize().x / 2.f;
                 auto titleBounds = title.getTextBounds();
                 title.setPosition({centerX - titleBounds.left - titleBounds.width / 2.f,
                                    position.y - 30.f});
@@ -55,7 +63,7 @@ class InventoryUI : public UIContainer
 
             void updateIcon()
             {
-                const bool occupied = item.type != ItemType::Normal;
+                bool occupied = item.type != ItemType::Normal;
                 emptyText.setVisible(!occupied);
                 icon.setVisible(occupied && !item.texture.empty());
                 if (icon.isVisible())
@@ -71,12 +79,19 @@ class InventoryUI : public UIContainer
             }
         };
 
+        Inventory& inventory;
         Player& player;
+        UITheme theme;
         std::vector<Item> items;
+        std::vector<BackpackSlot> backpackSlots;
         sf::Vector2f gridPosition{56.f, 138.f};
         sf::Vector2f slotSize{100.f, 78.f};
         std::size_t gridColumns = 6;
         UILabel moneyText;
+        UILabel healthText;
+        UIProgressBar healthBar;
+        UILabel itemStatus;
+        UILabel emptyBackpack;
         UILabel previewName;
         UILabel previewDescription;
         UILabel previewAttribute;
@@ -84,7 +99,59 @@ class InventoryUI : public UIContainer
         UIImage previewIcon;
         std::array<EquipmentSlot, 3> equipmentSlots;
 
-        void addStatsPanel(UITheme theme)
+        void updateHealth()
+        {
+            auto& health = player.getHealthComponent();
+            int current = health.getHealth();
+            int maximum = health.getMaxHealth();
+            healthText.setText("Health: " + std::to_string(current) + "/" + std::to_string(maximum));
+            healthBar.setProgress(static_cast<float>(current) / maximum);
+        }
+
+        void updateBackpack()
+        {
+            for (std::size_t i = 0; i < backpackSlots.size(); ++i)
+            {
+                auto& icon = backpackSlots[i].icon;
+                bool hasTexture = i < items.size() && !items[i].texture.empty();
+                icon.setVisible(hasTexture);
+                if (hasTexture)
+                    icon.setTexture(Assets::getTexture(items[i].texture));
+            }
+
+            emptyBackpack.setVisible(items.empty());
+            if (!backpackSlots.empty())
+            {
+                backpackSlots.front().frame.setBorder(items.empty() ? theme.borderColor : theme.accentColor,
+                                                       items.empty() ? theme.borderThickness : 2.f * theme.borderThickness);
+            }
+        }
+
+        void useConsumable(std::size_t index)
+        {
+            auto& health = player.getHealthComponent();
+            int restored = inventory.useHealingItem(index, health);
+            if (restored == 0)
+            {
+                itemStatus.setText(health.getHealth() == health.getMaxHealth()
+                    ? "Health is already full." : "Item unavailable.");
+                return;
+            }
+
+            itemStatus.setText("Restored " + std::to_string(restored) + " HP.");
+            items = inventory.getItems();
+            updateBackpack();
+            updateHealth();
+            if (!items.empty())
+                showItem(items[std::min(index, items.size() - 1)]);
+            else
+            {
+                setPreviewText("", "");
+                previewIcon.setVisible(false);
+            }
+        }
+
+        void addStatsPanel()
         {
             auto panel = std::make_unique<UIPanel>();
             panel->setPosition({760.f, 397.f});
@@ -100,7 +167,7 @@ class InventoryUI : public UIContainer
             constexpr std::array names{"Attack", "Defense", "Magic", "Speed"};
             for (std::size_t i = 0; i < names.size(); ++i)
             {
-                const float x = 776.f + static_cast<float>(i) * 112.f;
+                float x = 776.f + static_cast<float>(i) * 112.f;
                 auto name = std::make_unique<UILabel>(theme, names[i]);
                 name->setPosition({x, 434.f});
                 name->setCharacterSize(18);
@@ -112,7 +179,7 @@ class InventoryUI : public UIContainer
             }
         }
 
-        void showItem(const Item& item)
+        void showItem(Item& item)
         {
             setPreviewText(item.name, item.description);
             sf::String attribute;
@@ -122,6 +189,8 @@ class InventoryUI : public UIContainer
                 attribute = "Effect: " + item.effectDescription;
             else if (item.type == ItemType::Weapon || item.attackBonus != 0)
                 attribute = "Attack Bonus: " + std::to_string(item.attackBonus);
+            else if (item.isHealingItem())
+                attribute = "Click to use";
 
             previewAttribute.setText(attribute);
             previewAttribute.setVisible(!attribute.isEmpty());
@@ -133,9 +202,16 @@ class InventoryUI : public UIContainer
 
     public:
         InventoryUI(Inventory& inventory, Player& player, sf::Vector2u windowSize, UITheme theme)
-            : player(player),
+            : inventory(inventory),
+              player(player),
+              theme(theme),
               items(inventory.getItems()),
+              backpackSlots(inventory.getCapacity()),
               moneyText(theme, L"MONEY  \u2014"),
+              healthText(theme, ""),
+              healthBar(theme),
+              itemStatus(theme, ""),
+              emptyBackpack(theme, "Backpack is empty"),
               previewName(theme, ""),
               previewDescription(theme, ""),
               previewAttribute(theme, ""),
@@ -173,6 +249,17 @@ class InventoryUI : public UIContainer
             title->setCharacterSize(28);
             addChild(std::move(title));
 
+            healthText.setPosition({200.f, 36.f});
+            healthText.setCharacterSize(22);
+            healthText.setColor(theme.accentColor);
+            healthBar.setPosition({368.f, 44.f});
+            healthBar.setSize({144.f, 8.f});
+            healthBar.setFillColor(theme.accentColor);
+            itemStatus.setPosition({536.f, 38.f});
+            itemStatus.setCharacterSize(18);
+            itemStatus.setColor(theme.accentColor);
+            updateHealth();
+
             moneyText.setPosition({1104.f, 36.f});
             moneyText.setCharacterSize(22);
             moneyText.setColor(theme.accentColor);
@@ -190,35 +277,24 @@ class InventoryUI : public UIContainer
                 equipmentPosition.x += 160.f;
             }
 
-            auto group = std::make_unique<UIContainer>();
-            group->setPosition(gridPosition);
-            group->setLayout(UIContainer::Layout::Grid);
-            group->setGridColumns(gridColumns);
-
-            for (std::size_t i = 0; i < inventory.getCapacity(); ++i)
+            emptyBackpack.setPosition(gridPosition + sf::Vector2f{12.f, -36.f});
+            emptyBackpack.setCharacterSize(20);
+            emptyBackpack.setColor(theme.accentColor);
+            for (std::size_t i = 0; i < backpackSlots.size(); ++i)
             {
-                auto slot = std::make_unique<UIContainer>();
-                slot->setSize(slotSize);
-
-                auto border = std::make_unique<UIPanel>();
-                border->setSize(slot->getSize());
-                border->setColor(theme.panelColor);
-                bool previewSlot = i == 0 && !items.empty();
-                border->setBorder(previewSlot ? theme.accentColor : theme.borderColor,
-                                  previewSlot ? 2.f * theme.borderThickness : theme.borderThickness);
-                slot->addChild(std::move(border));
-
-                if (i < items.size() && !items[i].texture.empty())
-                {
-                    auto icon = std::make_unique<UIImage>(Assets::getTexture(items[i].texture));
-                    icon->setPosition({34.f, 23.f});
-                    icon->setSize({32.f, 32.f});
-                    slot->addChild(std::move(icon));
-                }
-
-                group->addChild(std::move(slot));
+                auto& slot = backpackSlots[i];
+                auto position = gridPosition + sf::Vector2f{
+                    static_cast<float>(i % gridColumns) * slotSize.x,
+                    static_cast<float>(i / gridColumns) * slotSize.y
+                };
+                slot.frame.setPosition(position);
+                slot.frame.setSize(slotSize);
+                slot.frame.setColor(theme.panelColor);
+                slot.frame.setBorder(theme.borderColor, theme.borderThickness);
+                slot.icon.setPosition(position + sf::Vector2f{34.f, 23.f});
+                slot.icon.setSize({32.f, 32.f});
             }
-            addChild(std::move(group));
+            updateBackpack();
 
             auto previewPanel = std::make_unique<UIPanel>(theme);
             previewPanel->setPosition({760.f, 138.f});
@@ -245,18 +321,11 @@ class InventoryUI : public UIContainer
             previewDescription.setCharacterSize(20);
             previewDescription.setColor(theme.accentColor);
 
-            addStatsPanel(theme);
+            addStatsPanel();
+            updateStats(player.getAttack(), player.getDefense(), player.getMagic(), player.getSpeed());
 
             if (!items.empty())
                 showItem(items.front());
-            else
-            {
-                auto emptyLabel = std::make_unique<UILabel>(theme, "Backpack is empty");
-                emptyLabel->setPosition(gridPosition + sf::Vector2f{12.f, -36.f});
-                emptyLabel->setCharacterSize(20);
-                emptyLabel->setColor(theme.accentColor);
-                addChild(std::move(emptyLabel));
-            }
         }
 
         void setMoneyText(sf::String text) { moneyText.setText(text); }
@@ -283,8 +352,6 @@ class InventoryUI : public UIContainer
     protected:
         bool onEvent(sf::Event& event, sf::Vector2f mouse, sf::FloatRect bounds) override
         {
-            updateStats(player.getAttack(), player.getDefense(), player.getMagic(), player.getSpeed());
-
             bool leftClick = event.type == sf::Event::MouseButtonPressed &&
                 event.mouseButton.button == sf::Mouse::Left;
 
@@ -294,7 +361,7 @@ class InventoryUI : public UIContainer
             if (!bounds.contains(mouse))
                 return false;
 
-            const sf::Vector2f origin{bounds.left, bounds.top};
+            sf::Vector2f origin{bounds.left, bounds.top};
             if (event.type == sf::Event::MouseMoved)
             {
                 for (auto& slot : equipmentSlots)
@@ -322,6 +389,13 @@ class InventoryUI : public UIContainer
 
             if (leftClick)
             {
+                if (items[index].type == ItemType::Consumable)
+                {
+                    useConsumable(index);
+                    return true;
+                }
+
+                itemStatus.setText("");
                 player.equipItem(items[index]);
                 for (auto& slot : equipmentSlots)
                     slot.updateIcon();
@@ -334,7 +408,16 @@ class InventoryUI : public UIContainer
         {
             UIContainer::onDraw(target, bounds);
             sf::Vector2f origin{bounds.left, bounds.top};
+            for (auto& slot : backpackSlots)
+            {
+                slot.frame.draw(target, origin);
+                slot.icon.draw(target, origin);
+            }
             moneyText.draw(target, origin);
+            healthText.draw(target, origin);
+            healthBar.draw(target, origin);
+            itemStatus.draw(target, origin);
+            emptyBackpack.draw(target, origin);
             previewIcon.draw(target, origin);
             previewName.draw(target, origin);
             previewDescription.draw(target, origin);

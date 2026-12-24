@@ -19,7 +19,7 @@ namespace ItemDB
         .attackBonus = 4
     };
 
-    inline const Item SalvageWrench
+    inline Item SalvageWrench
     {
         .name = "Salvage Wrench",
         .description = "A heavy wrench from the lab's tool kit.",
@@ -28,7 +28,7 @@ namespace ItemDB
         .attackBonus = 2
     };
 
-    inline const Item DiveSuit
+    inline Item DiveSuit
     {
         .name = "Dive Suit",
         .description = "A basic suit for working underwater.",
@@ -37,7 +37,7 @@ namespace ItemDB
         .defenseBonus = 2
     };
 
-    inline const Item ReinforcedDiveSuit
+    inline Item ReinforcedDiveSuit
     {
         .name = "Reinforced Dive Suit",
         .description = "A dive suit with reinforced plating.",
@@ -46,12 +46,21 @@ namespace ItemDB
         .defenseBonus = 4
     };
 
-    inline const Item PressureCharm
+    inline Item PressureCharm
     {
         .name = "Pressure Charm",
         .description = "A bright charm shaped like a pressure gauge.",
         .texture = "assets/textures/items/pressure_charm.png",
         .type = ItemType::Accessory,
         .effectDescription = "Resists stun"
+    };
+
+    inline Item MedKit
+    {
+        .name = "Med Kit",
+        .description = "Restores 10 HP.",
+        .texture = "assets/textures/items/med_kit.png",
+        .type = ItemType::Consumable,
+        .healAmount = 10
     };
 }

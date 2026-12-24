@@ -53,9 +53,8 @@ int main()
     };
 
     Dialogue dialogue(ui, uiTheme, windowSize, "assets/dialogue.txt");
-    BattleManager battle(player, ui, uiTheme, windowSize);
-
     Inventory inventory(36);
+    BattleManager battle(player, inventory, ui, uiTheme, windowSize);
     World world("maps/lab1.json", &player);
     Lab1::addModules(world, dialogue, inventory, battle);
 
