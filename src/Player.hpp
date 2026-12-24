@@ -4,6 +4,7 @@
 #include "MovementComponent.hpp"
 #include "HitboxComponent.hpp"
 #include "Item.hpp"
+#include "PlayerStats.hpp"
 
 class Player
 {
@@ -15,6 +16,10 @@ class Player
         HitboxComponent hitbox{{9,8}, {4,24}};
 
         Item equippedWeapon{};
+        Item equippedArmor{};
+        Item equippedAccessory{};
+
+        PlayerStats stats{};
     public:
         Player(sf::Texture& texture) : sprite(texture) {}
 
@@ -36,7 +41,25 @@ class Player
         }
         void setPosition(sf::Vector2f pos) { position = pos; sprite.setPosition(position); }
 
-        void equipWeapon(Item& item)
+        void equipItem(const Item& item)
+        {
+            switch (item.type)
+            {
+                case ItemType::Weapon:
+                    equipWeapon(item);
+                    break;
+                case ItemType::Armor:
+                    equippedArmor = item;
+                    break;
+                case ItemType::Accessory:
+                    equippedAccessory = item;
+                    break;
+                case ItemType::Normal:
+                    break;
+            }
+        }
+
+        void equipWeapon(const Item& item)
         {
             if (item.type != ItemType::Weapon)
                 return;
@@ -44,5 +67,21 @@ class Player
             equippedWeapon = item;
         }
         void unequipWeapon() { equippedWeapon = Item{}; }
-        int getWeaponAttackBonus() { if (equippedWeapon.type == ItemType::Weapon) return equippedWeapon.attackBonus; return 0;}
+
+        Item& getEquippedWeapon() { return equippedWeapon; }
+        Item& getEquippedArmor() { return equippedArmor; }
+        Item& getEquippedAccessory() { return equippedAccessory; }
+        int getWeaponAttackBonus() { return equippedWeapon.attackBonus; }
+
+        void setStats(int attack, int defense, int magic, int speed)
+        {
+            stats.attack = attack;
+            stats.defense = defense;
+            stats.magic = magic;
+            stats.speed = speed;
+        }
+        int getAttack() { return stats.attack; }
+        int getDefense() { return stats.defense; }
+        int getMagic() { return stats.magic; }
+        int getSpeed() { return stats.speed; }
 };

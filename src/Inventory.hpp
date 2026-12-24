@@ -14,7 +14,14 @@ class Inventory
         bool open = false;
     public:
         Inventory(std::size_t c) { capacity = c; }
-        void add(Item item) { if (inventory.size() < capacity) inventory.push_back(std::move(item)); }
+        bool add(Item item)
+        {
+            if (isFull())
+                return false;
+
+            inventory.push_back(std::move(item));
+            return true;
+        }
         void remove(int index)
         {
             if (index >= 0 && static_cast<std::size_t>(index) < inventory.size())

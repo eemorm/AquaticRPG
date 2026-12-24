@@ -39,6 +39,7 @@ int main()
     Input::bind("interact", sf::Keyboard::E);
 
     Player player(Assets::getTexture("assets/textures/dude.png"));
+    player.setStats(12, 10, 4, 6);
 
     UIManager ui;
     ui.setVirtualSize(windowSize);
@@ -52,10 +53,10 @@ int main()
 
     Dialogue dialogue(ui, uiTheme, windowSize, "assets/dialogue.txt");
 
-    World world("maps/lab1.json", &player);
-    Lab1::addModules(world, dialogue);
-
     Inventory inventory(36);
+    World world("maps/lab1.json", &player);
+    Lab1::addModules(world, dialogue, inventory);
+
     inventory.add(ItemDB::LabNote);
     inventory.add(ItemDB::LabNote);
     inventory.add(ItemDB::LabNote);

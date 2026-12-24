@@ -6,7 +6,8 @@ enum class ItemType
 {
     Normal,
     Weapon,
-    Armor
+    Armor,
+    Accessory
 };
 
 struct Item
@@ -15,7 +16,8 @@ struct Item
     std::string description;
     std::string texture;
 
-    ItemType type;
-    int attackBonus;
-    int defenseBonus;
+    ItemType type = ItemType::Normal;
+    int attackBonus = 0;
+    int defenseBonus = 0;
+    std::string effectDescription{};
 };

@@ -7,6 +7,8 @@
 #include "AssetManager.hpp"
 #include "Door.hpp"
 #include "Generator.hpp"
+#include "GroundItem.hpp"
+#include "ItemDB.hpp"
 #include "World.hpp"
 #include "Dialogue.hpp"
 #include "LabNote.hpp"
@@ -23,7 +25,7 @@ namespace Lab1
         return placedGenerator;
     }
 
-    inline void addModules(World& world, Dialogue& dialogue)
+    inline void addModules(World& world, Dialogue& dialogue, Inventory& inventory)
     {
         auto& generatorTexture = Assets::getTexture("assets/textures/environment/generator.png");
 
@@ -40,5 +42,14 @@ namespace Lab1
 
         auto& paper = Assets::getTexture("assets/textures/environment/paper.png");
         world.addModule(std::make_unique<LabNote>(paper, sf::Vector2f{304.f, 752.f}, dialogue, 2));
+
+        world.addModule(std::make_unique<GroundItem>(ItemDB::SalvageWrench, inventory,
+                                                    sf::Vector2f{264.f, 760.f}));
+        world.addModule(std::make_unique<GroundItem>(ItemDB::DiveSuit, inventory,
+                                                    sf::Vector2f{280.f, 728.f}));
+        world.addModule(std::make_unique<GroundItem>(ItemDB::ReinforcedDiveSuit, inventory,
+                                                    sf::Vector2f{328.f, 728.f}));
+        world.addModule(std::make_unique<GroundItem>(ItemDB::PressureCharm, inventory,
+                                                    sf::Vector2f{344.f, 760.f}));
     }
 }
